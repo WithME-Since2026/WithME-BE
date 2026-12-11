@@ -304,11 +304,19 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_user_auth_provider_user_id
 CREATE UNIQUE INDEX IF NOT EXISTS uk_category_user_name
     ON "categories" ("user_id", "category_name")
     WHERE "deleted_at" IS NULL;
--- 제약을 걸기 전 사용자별 sort_order 를 0부터 다시 매겨 기존 중복을 없앤다 (이미 연속이면 바뀌는 행 없음)
+-- 제약을 걸기 전 기존 중복을 없앤다.
+-- 삭제된 행은 Category.delete() 와 같은 규칙(-category_id)으로 맞춰 활성 행의 0..n-1 과 겹치지 않게 하고
+-- (규칙이 생기기 전에 삭제된 행은 양수 값을 들고 있을 수 있다)
+UPDATE "categories"
+SET "sort_order" = -"category_id"
+WHERE "deleted_at" IS NOT NULL
+  AND "sort_order" <> -"category_id";
+-- 활성 행만 사용자별로 0부터 다시 매긴다 (이미 연속이면 바뀌는 행 없음)
 WITH renumbered AS (
     SELECT "category_id",
            ROW_NUMBER() OVER (PARTITION BY "user_id" ORDER BY "sort_order", "category_id") - 1 AS new_sort_order
     FROM "categories"
+    WHERE "deleted_at" IS NULL
 )
 UPDATE "categories" c
 SET "sort_order" = r.new_sort_order
