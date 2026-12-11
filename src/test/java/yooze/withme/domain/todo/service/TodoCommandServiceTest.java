@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,6 +20,7 @@ import yooze.withme.common.status.ErrorStatus;
 import yooze.withme.domain.auth.entity.User;
 import yooze.withme.domain.auth.repository.UserRepository;
 import yooze.withme.domain.calendar.dto.request.RecurrenceRequest;
+import yooze.withme.domain.calendar.dto.request.UpdateOccurrenceRequest;
 import yooze.withme.domain.calendar.dto.response.OccurrenceResponse;
 import yooze.withme.domain.calendar.dto.response.RecurrenceResponse;
 import yooze.withme.domain.calendar.enums.RecurrenceEndType;
@@ -28,6 +30,7 @@ import yooze.withme.domain.calendar.service.RecurrenceCommandService;
 import yooze.withme.domain.todo.dto.request.CreateTodoRequest;
 import yooze.withme.domain.todo.dto.request.DeleteTodoOccurrenceRequest;
 import yooze.withme.domain.todo.dto.request.DeleteTodoRequest;
+import yooze.withme.domain.todo.dto.request.UpdateTodoDateRequest;
 import yooze.withme.domain.todo.dto.request.UpdateTodoOccurrenceRequest;
 import yooze.withme.domain.todo.dto.request.UpdateTodoRequest;
 import yooze.withme.domain.todo.dto.response.TodoResponse;
@@ -148,7 +151,7 @@ class TodoCommandServiceTest {
 
         TodoResponse response = todoCommandService.createTodo(
                 USER_ID,
-                new CreateTodoRequest("주간 회고", DUE_DATE, null, false, rule)
+                new CreateTodoRequest("주간 회고", DUE_DATE, null, null, false, rule)
         );
 
         assertThat(response.recurrence()).isEqualTo(saved);
@@ -190,7 +193,7 @@ class TodoCommandServiceTest {
         OccurrenceResponse response = todoCommandService.updateOccurrence(
                 USER_ID,
                 new UpdateTodoOccurrenceRequest(
-                        TODO_ID, DUE_DATE.plusWeeks(1), null, null, true)
+                        TODO_ID, DUE_DATE.plusWeeks(1), null, null, null, true)
         );
 
         assertThat(response.completed()).isTrue();
@@ -211,6 +214,68 @@ class TodoCommandServiceTest {
         assertThat(todo.deleted()).isFalse();
         verify(recurrenceCommandService).skip(
                 RecurrenceOwnerType.TODO, TODO_ID, DUE_DATE, DUE_DATE.plusWeeks(1));
+    }
+
+    @Test
+    void createTodoWithDueTimeKeepsTime() {
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
+        when(todoRepository.save(any(Todo.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        TodoResponse response = todoCommandService.createTodo(
+                USER_ID,
+                new CreateTodoRequest("보고서 제출", DUE_DATE, LocalTime.of(18, 0), null, false, null)
+        );
+
+        assertThat(response.dueTime()).isEqualTo(LocalTime.of(18, 0));
+    }
+
+    @Test
+    void updateTodoDateWithoutDueTimeClearsTime() {
+        Todo todo = Todo.builder()
+                .todoId(TODO_ID)
+                .user(user())
+                .title("보고서 제출")
+                .dueDate(DUE_DATE)
+                .dueTime(LocalTime.of(18, 0))
+                .build();
+        when(todoRepository.findById(TODO_ID)).thenReturn(Optional.of(todo));
+
+        TodoResponse response = todoCommandService.updateTodoDate(
+                USER_ID,
+                new UpdateTodoDateRequest(TODO_ID, DUE_DATE.plusDays(1), null)
+        );
+
+        assertThat(response.dueDate()).isEqualTo(DUE_DATE.plusDays(1));
+        assertThat(response.dueTime()).isNull();
+    }
+
+    @Test
+    void updateOccurrencePassesTimeAsStartTimeOverride() {
+        Todo todo = Todo.builder()
+                .todoId(TODO_ID)
+                .user(user())
+                .title("주간 회고")
+                .dueDate(DUE_DATE)
+                .dueTime(LocalTime.of(18, 0))
+                .build();
+        when(todoRepository.findById(TODO_ID)).thenReturn(Optional.of(todo));
+
+        todoCommandService.updateOccurrence(
+                USER_ID,
+                new UpdateTodoOccurrenceRequest(
+                        TODO_ID, DUE_DATE.plusWeeks(1), null, null, LocalTime.of(9, 0), null)
+        );
+
+        verify(recurrenceCommandService).override(
+                RecurrenceOwnerType.TODO,
+                TODO_ID,
+                DUE_DATE,
+                DUE_DATE.plusWeeks(1),
+                LocalTime.of(18, 0),
+                null,
+                new UpdateOccurrenceRequest(null, null, LocalTime.of(9, 0), null, null)
+        );
     }
 
     private Todo todo(Long todoId) {

@@ -34,7 +34,8 @@ public interface TodoControllerDocs {
     @Operation(
             summary = "todo 생성",
             description = "카테고리는 선택이며, 지정 시 본인 소유 카테고리여야 한다. "
-                    + "recurrence를 보내면 반복 todo로 생성한다(기준일은 마감일)."
+                    + "recurrence를 보내면 반복 todo로 생성한다(기준일은 마감일). "
+                    + "dueTime(HH:mm:ss)은 선택이며, 생략하면 종일 todo가 된다."
     )
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "todo 생성 성공")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "요청값이 올바르지 않음")
@@ -68,7 +69,7 @@ public interface TodoControllerDocs {
             @Valid @RequestBody UpdateTodoRequest request
     );
 
-    @Operation(summary = "todo 날짜 수정")
+    @Operation(summary = "todo 날짜 수정", description = "마감일과 마감 시간을 함께 교체한다. dueTime을 생략하면 기존 시간이 지워지고 종일 todo가 된다.")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "todo 날짜 수정 성공")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "요청값이 올바르지 않음")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "존재하지 않거나 본인 소유가 아닌 todo")
@@ -91,7 +92,8 @@ public interface TodoControllerDocs {
     @Operation(
             summary = "todo 회차 수정",
             description = "반복 todo의 특정 회차만 수정한다(완료 토글 포함). "
-                    + "occurrenceDate는 규칙이 만들어낸 원본 회차 날짜이고, date를 보내면 그 회차만 다른 날로 옮긴다."
+                    + "occurrenceDate는 규칙이 만들어낸 원본 회차 날짜이고, date를 보내면 그 회차만 다른 날로 옮긴다. "
+                    + "time을 보내면 그 회차의 마감 시간만 바꾼다(종일 todo에는 반영되지 않음)."
     )
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "todo 회차 수정 성공")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "요청값이 올바르지 않음")

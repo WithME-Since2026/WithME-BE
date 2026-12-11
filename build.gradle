@@ -52,7 +52,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-mail'
 
     // Flyway (partial unique index 등 JPA로 표현 불가한 스키마 관리)
-    implementation 'org.flywaydb:flyway-core'
+    // Boot 4 부터 자동 실행 설정이 별도 모듈이라 flyway-core 만으로는 마이그레이션이 돌지 않는다
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
     implementation 'org.flywaydb:flyway-database-postgresql'
 
     // Firebase Admin SDK (FCM 푸시 알림)

@@ -11,6 +11,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -47,6 +48,10 @@ public class Todo extends BaseEntity {
     @Column(name = "due_date", nullable = false)
     private LocalDate dueDate;
 
+    /** 마감 시간. null 이면 시간 미지정(종일) */
+    @Column(name = "due_time")
+    private LocalTime dueTime;
+
     @Column(name = "is_completed", nullable = false)
     @Builder.Default
     private boolean completed = false;
@@ -58,17 +63,20 @@ public class Todo extends BaseEntity {
     @Builder.Default
     private boolean notificationStatus = false;
 
-    /** 제목/마감일/알림여부 부분 수정 — null 인 필드는 기존 값을 유지한다 */
-    public void update(String title, LocalDate dueDate, Boolean notificationStatus) {
+    /** 제목/알림여부 부분 수정 — null 인 필드는 기존 값을 유지한다 */
+    public void update(String title, Boolean notificationStatus) {
         if (title != null) {
             this.title = title;
-        }
-        if (dueDate != null) {
-            this.dueDate = dueDate;
         }
         if (notificationStatus != null) {
             this.notificationStatus = notificationStatus;
         }
+    }
+
+    /** 마감일과 마감 시간을 함께 교체한다 — dueTime 이 null 이면 종일로 바뀐다 */
+    public void changeDueDateTime(LocalDate dueDate, LocalTime dueTime) {
+        this.dueDate = dueDate;
+        this.dueTime = dueTime;
     }
 
     /** 카테고리 변경 — null 을 넘기면 카테고리 없음으로 해제된다 */

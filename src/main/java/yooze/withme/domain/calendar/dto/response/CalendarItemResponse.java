@@ -46,8 +46,8 @@ public record CalendarItemResponse(
                 occurrenceDate,
                 recurring ? occurrence.date() : todo.getDueDate(),
                 recurring && occurrence.title() != null ? occurrence.title() : todo.getTitle(),
-                true,
-                null,
+                todo.getDueTime() == null,
+                dueTimeOf(todo, occurrence),
                 null,
                 null,
                 recurring,
@@ -130,6 +130,16 @@ public record CalendarItemResponse(
                 null,
                 holiday.isRestDay()
         );
+    }
+
+    /** todo 는 마감 시점 하나만 있어 startTime 으로 내보낸다. 회차에 덮어쓴 시간이 있으면 그 값이 이긴다 */
+    private static LocalTime dueTimeOf(Todo todo, OccurrenceResponse occurrence) {
+        if (todo.getDueTime() == null) {
+            return null;
+        }
+        return occurrence != null && occurrence.startTime() != null
+                ? occurrence.startTime()
+                : todo.getDueTime();
     }
 
     private static LocalTime startTimeOf(Schedule schedule, OccurrenceResponse occurrence) {

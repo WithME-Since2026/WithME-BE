@@ -47,6 +47,7 @@ public class TodoCommandService {
                 .category(category)
                 .title(request.title())
                 .dueDate(request.dueDate())
+                .dueTime(request.dueTime())
                 .notificationStatus(request.notificationStatus())
                 .build());
 
@@ -69,7 +70,7 @@ public class TodoCommandService {
             Category category = resolveCategory(userId, request.categoryId());
             todo.changeCategory(category);
         }
-        todo.update(request.title(), null, request.notificationStatus());
+        todo.update(request.title(), request.notificationStatus());
 
         RecurrenceResponse recurrence = request.recurring() == null
                 ? recurrenceCommandService.validateExisting(
@@ -81,10 +82,10 @@ public class TodoCommandService {
         return TodoResponse.from(todo, recurrence);
     }
 
-    /** todo 마감일 수정. 마감일은 반복 전개의 기준일이라 기존 규칙과 여전히 맞는지 다시 검증한다 */
+    /** todo 마감일/시간 수정. dueTime 을 생략하면 종일로 바뀐다. 마감일은 반복 전개의 기준일이라 기존 규칙과 여전히 맞는지 다시 검증한다 */
     public TodoResponse updateTodoDate(Long userId, UpdateTodoDateRequest request) {
         Todo todo = findOwnedTodo(userId, request.todoId());
-        todo.update(null, request.dueDate(), null);
+        todo.changeDueDateTime(request.dueDate(), request.dueTime());
         return TodoResponse.from(todo, recurrenceCommandService.validateExisting(
                 RecurrenceOwnerType.TODO,
                 todo.getTodoId(),
@@ -114,12 +115,12 @@ public class TodoCommandService {
                 todo.getTodoId(),
                 todo.getDueDate(),
                 request.occurrenceDate(),
-                null,
+                todo.getDueTime(),
                 null,
                 new UpdateOccurrenceRequest(
                         request.title(),
                         request.date(),
-                        null,
+                        request.time(),
                         null,
                         request.completed()
                 )
