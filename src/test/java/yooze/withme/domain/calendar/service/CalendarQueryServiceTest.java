@@ -194,6 +194,35 @@ class CalendarQueryServiceTest {
         assertThat(calendarQueryService.getCalendar(USER_ID, FROM, TO)).isEmpty();
     }
 
+    @Test
+    void timedTodoIsNotAllDayAndUsesDueTimeAsStartTime() {
+        Todo todo = Todo.builder()
+                .todoId(8L)
+                .user(User.builder().userId(USER_ID).nickname("사용자").build())
+                .title("보고서 제출")
+                .dueDate(LocalDate.of(2026, 8, 10))
+                .dueTime(LocalTime.of(18, 0))
+                .build();
+        when(todoRepository.findForCalendar(USER_ID, FROM, TO)).thenReturn(List.of(todo));
+
+        CalendarItemResponse item = calendarQueryService.getCalendar(USER_ID, FROM, TO).get(0);
+
+        assertThat(item.allDay()).isFalse();
+        assertThat(item.startTime()).isEqualTo(LocalTime.of(18, 0));
+        assertThat(item.endTime()).isNull();
+    }
+
+    @Test
+    void todoWithoutDueTimeStaysAllDay() {
+        when(todoRepository.findForCalendar(USER_ID, FROM, TO))
+                .thenReturn(List.of(todo(LocalDate.of(2026, 8, 10))));
+
+        CalendarItemResponse item = calendarQueryService.getCalendar(USER_ID, FROM, TO).get(0);
+
+        assertThat(item.allDay()).isTrue();
+        assertThat(item.startTime()).isNull();
+    }
+
     private Todo todo(LocalDate dueDate) {
         return Todo.builder()
                 .todoId(7L)
