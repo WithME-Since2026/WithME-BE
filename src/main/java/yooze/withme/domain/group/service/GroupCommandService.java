@@ -1,5 +1,6 @@
 package yooze.withme.domain.group.service;
 
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -85,7 +86,7 @@ public class GroupCommandService {
 
     /** 회차 일정 변경: OWNER/CO_OWNER만 가능하며, 변경 시 해당 회차의 모든 응답을 재확인(RERESPONSE) 상태로 되돌린다 */
     public GroupRoundResponse rescheduleGroupRound(Long userId, Long roundId, RescheduleGroupRoundRequest request) {
-        GroupRound round = groupRoundRepository.findById(roundId)
+        GroupRound round = groupRoundRepository.findByIdForUpdate(roundId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.GROUP_ROUND_NOT_FOUND));
 
         GroupMember member = groupMemberRepository.findByGroupIdAndUserId(round.getGroup().getId(), userId)
@@ -106,7 +107,14 @@ public class GroupCommandService {
             newLocationAddress = round.getRoundLocationAddress();
         }
 
-        round.reschedule(request.roundDate(), request.roundTime(), newLocationName, newLocationAddress);
+        LocalTime endTime = request.roundEndTime();
+        if (endTime == null) {
+            endTime = round.getRoundEndTime();
+        }
+        if (endTime != null && !endTime.isAfter(request.roundTime())) {
+            throw new GeneralException(ErrorStatus.INVALID_GROUP_ROUND_TIME);
+        }
+        round.reschedule(request.roundDate(), request.roundTime(), endTime, newLocationName, newLocationAddress);
 
         List<GroupResponse> responses = groupResponseRepository.findByGroupRoundId(roundId);
         responses.forEach(GroupResponse::markRerespond);
@@ -114,13 +122,14 @@ public class GroupCommandService {
         return GroupRoundResponse.from(round);
     }
 
-    /** 참여자 본인의 출석 응답 제출/수정 (ATTEND, ABSENT만 허용) */
+    /** 참여자 본인의 참석·불참·미정 응답을 제출한다. 재확인은 서버만 설정한다. */
     public AttendanceResponse submitGroupResponse(Long userId, Long roundId, SubmitGroupResponseRequest request) {
-        if (request.attendanceStatus() != AttendanceStatus.ATTEND && request.attendanceStatus() != AttendanceStatus.ABSENT) {
+        if (request.attendanceStatus() != AttendanceStatus.ATTEND && request.attendanceStatus() != AttendanceStatus.ABSENT
+                && request.attendanceStatus() != AttendanceStatus.PENDING) {
             throw new GeneralException(ErrorStatus.INVALID_ATTENDANCE_STATUS);
         }
 
-        GroupRound round = groupRoundRepository.findById(roundId)
+        GroupRound round = groupRoundRepository.findByIdForUpdate(roundId)
                 .orElseThrow(() -> new GeneralException(ErrorStatus.GROUP_ROUND_NOT_FOUND));
 
         GroupMember member = groupMemberRepository.findByGroupIdAndUserId(round.getGroup().getId(), userId)
@@ -130,7 +139,8 @@ public class GroupCommandService {
         }
 
         GroupResponse response = groupResponseRepository.findByGroupRoundIdAndMemberId(roundId, member.getId())
-                .orElseThrow(() -> new GeneralException(ErrorStatus.GROUP_RESPONSE_NOT_FOUND));
+                .orElseGet(() -> groupResponseRepository.save(GroupResponse.builder()
+                        .groupRound(round).member(member).attendanceStatus(AttendanceStatus.PENDING).build()));
 
         response.respond(request.attendanceStatus(), request.absenceReason());
 

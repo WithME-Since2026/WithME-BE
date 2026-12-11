@@ -16,6 +16,8 @@ public record RescheduleGroupRoundRequest(
         String locationName,
 
         @Size(max = 255, message = "장소 주소는 255자를 넘을 수 없습니다.")
-        String locationAddress
+        String locationAddress,
+
+        LocalTime roundEndTime
 ) {
 }

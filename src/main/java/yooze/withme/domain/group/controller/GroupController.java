@@ -43,8 +43,9 @@ public class GroupController implements GroupControllerDocs {
     }
 
     @Override
-    public ResponseEntity<ApiResponse<List<GroupRoundResponse>>> getGroupRounds(Long groupId) {
-        List<GroupRoundResponse> response = groupQueryService.getGroupRounds(groupId);
+    public ResponseEntity<ApiResponse<List<GroupRoundResponse>>> getGroupRounds(@AuthenticationPrincipal UserDetails userDetails, Long groupId) {
+        Long userId = Long.parseLong(userDetails.getUsername());
+        List<GroupRoundResponse> response = groupQueryService.getGroupRounds(userId, groupId);
         return ApiResponse.success(SuccessStatus.GET_GROUP_ROUNDS_SUCCESS, response);
     }
 
