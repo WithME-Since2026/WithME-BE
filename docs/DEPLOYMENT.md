@@ -111,7 +111,7 @@ psql -h <DB호스트> -U <user> -d withme -c "SELECT conname, confdeltype FROM p
 
 ### 이후 스키마 변경
 
-`db/migration` 에 `V3__*.sql`, `V4__*.sql` 을 추가한다. 이미 배포된 파일은 고치지 않는다.
+`db/migration` 에 `V4__*.sql`, `V5__*.sql` 을 추가한다. 이미 배포된 파일은 고치지 않는다.
 운영에서 `DDL_AUTO=update` 를 켜면 Flyway 이력과 실제 스키마가 어긋난다.
 
 ## EC2 사전 준비
