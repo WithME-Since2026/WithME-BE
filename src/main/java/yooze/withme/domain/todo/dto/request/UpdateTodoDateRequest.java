@@ -14,8 +14,4 @@ public record UpdateTodoDateRequest(
         /** 마감 시간 (null이면 종일로 변경) */
         LocalTime dueTime
 ) {
-
-    public UpdateTodoDateRequest(Long todoId, LocalDate dueDate) {
-        this(todoId, dueDate, null);
-    }
 }

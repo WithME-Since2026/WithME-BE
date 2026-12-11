@@ -243,7 +243,7 @@ class TodoCommandServiceTest {
 
         TodoResponse response = todoCommandService.updateTodoDate(
                 USER_ID,
-                new UpdateTodoDateRequest(TODO_ID, DUE_DATE.plusDays(1))
+                new UpdateTodoDateRequest(TODO_ID, DUE_DATE.plusDays(1), null)
         );
 
         assertThat(response.dueDate()).isEqualTo(DUE_DATE.plusDays(1));
