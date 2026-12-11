@@ -44,7 +44,7 @@ public class GeneralExceptionAdvice extends ResponseEntityExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleDataIntegrityViolationException(DataIntegrityViolationException e) {
         log.warn("[*] DataIntegrityViolationException : {}", e.getMostSpecificCause().getMessage());
 
-        if (ConstraintViolations.matches(e, "uq_user_auth_provider_login_id")) {
+        if (ConstraintViolations.matches(e, "uq_user_auth_local_login_id")) {
             return ApiResponse.error(ErrorStatus.DUPLICATE_ID);
         }
         if (ConstraintViolations.matches(e, Category.UK_CATEGORY_USER_NAME)) {
