@@ -40,112 +40,79 @@
 
 | 이름 | 기본값 | 용도 |
 |---|---|---|
-| `DDL_AUTO` | `validate` | 최초 스키마 생성 시에만 `update` |
-| `FLYWAY_ENABLED` | `true` | 최초 스키마 생성 시에만 `false` |
+| `DDL_AUTO` | `validate` | 바꾸지 않는다. 스키마는 Flyway 만 변경한다 |
+| `FLYWAY_ENABLED` | `true` | 바꾸지 않는다 |
 
-## 최초 배포 절차
+## DB 마이그레이션
 
-기존 마이그레이션은 대상 테이블이 **이미 존재한다고 가정**한다
-(`V1` → `user_token`, `V2` → `categories`).
-따라서 빈 DB 에 Flyway 를 먼저 돌리면
-`relation "user_token" does not exist` 로 기동에 실패한다.
+스키마는 Flyway 가 관리한다. `V1__baseline_schema.sql` 이 현재 엔티티 기준 전체 스키마이고,
+모든 문장이 "이미 있으면 건너뛰기"라 **빈 DB 와 `ddl-auto` 로 만들어진 기존 DB 양쪽에서 그대로 돈다.**
+빈 DB 도 별도 절차 없이 배포하면 된다.
 
-순서를 지켜야 한다.
+> 이전 `V1`~`V16` 은 Boot 4 에서 Flyway 자동 실행 모듈(`spring-boot-starter-flyway`)이 빠져 있어
+> 한 번도 실행되지 않았고, 실제 스키마(camelCase 컬럼 등)와도 맞지 않아 `V1` 하나로 통합했다.
 
-### 1단계 — Hibernate 로 테이블 생성
+`baseline-on-migrate: true` + `baseline-version: 0` 이라 이력 테이블이 없는 기존 DB 는
+버전 0 으로 baseline 된 뒤 `V1` 부터 적용된다.
 
-Variables 에 다음을 설정하고 CD 실행:
+### 기존 DB 에 처음 적용할 때 — 배포 전 점검
 
-```
-DDL_AUTO=update
-FLYWAY_ENABLED=false
-```
-
-배포 후 테이블 생성 확인:
+**1. 예전 이력 테이블이 있으면 지운다**
 
 ```bash
-psql -h <DB호스트> -U <user> -d withme -c '\dt'
+psql -h <DB호스트> -U <user> -d withme -c "SELECT to_regclass('flyway_schema_history');"
 ```
 
-### 2단계 — Flyway 로 전환
-
-Variables 를 다음으로 변경하고 CD 재실행:
-
-```
-DDL_AUTO=validate      (또는 변수 삭제)
-FLYWAY_ENABLED=true    (또는 변수 삭제)
-```
-
-`baseline-on-migrate: true` + `baseline-version: 0` 설정에 의해
-Flyway 가 기존 스키마를 버전 0 으로 baseline 한 뒤 `V1` 부터 순서대로 적용한다.
-
-> `baseline-version` 을 지정하지 않으면 Flyway 기본값이 `1` 이라
-> baseline 이 `V1` 을 "이미 적용됨"으로 표시하고 건너뛴다. 반드시 `0` 이어야 한다.
-
-적용 결과 확인:
+결과가 비어 있지 않으면 삭제된 예전 파일 기준 이력이라 검증 단계에서 기동이 막힌다.
+`V1` 은 다시 돌아도 안전하므로 이력만 지운다:
 
 ```bash
-psql -h <DB호스트> -U <user> -d withme -c 'SELECT version, description, success FROM flyway_schema_history;'
-psql -h <DB호스트> -U <user> -d withme -c '\di uq_user_token_active'
+psql -h <DB호스트> -U <user> -d withme -c 'DROP TABLE flyway_schema_history;'
+```
+
+**2. 새로 걸리는 제약을 어기는 데이터가 없는지 확인한다**
+
+`V1` 은 JPA 로 표현할 수 없던 유니크 인덱스·CHECK 제약을 새로 건다. 위반 행이 있으면 그 문장에서 기동이 실패한다.
+아래 쿼리가 모두 0 행이어야 한다:
+
+```sql
+-- 사용자/provider 당 ACTIVE 토큰 중복
+SELECT "user_id", "provider" FROM "user_token" WHERE "status" = 'ACTIVE' GROUP BY 1, 2 HAVING count(*) > 1;
+-- LOCAL 아이디 중복
+SELECT "login_id" FROM "user_auth" WHERE "provider" = 'LOCAL' GROUP BY 1 HAVING count(*) > 1;
+-- 같은 소셜 계정 중복
+SELECT "provider", "providerUserId" FROM "user_auth" WHERE "providerUserId" IS NOT NULL GROUP BY 1, 2 HAVING count(*) > 1;
+-- 삭제되지 않은 카테고리 이름 중복
+SELECT "user_id", "category_name" FROM "categories" WHERE "deleted_at" IS NULL GROUP BY 1, 2 HAVING count(*) > 1;
+-- 일정 날짜/시간 불일치
+SELECT "schedule_id" FROM "schedules"
+WHERE "end_date" < "start_date"
+   OR ("all_day" AND ("start_time" IS NOT NULL OR "end_time" IS NOT NULL))
+   OR (NOT "all_day" AND ("start_time" IS NULL OR "end_time" IS NULL));
+```
+
+**3. `categories` 를 백업한다**
+
+`V1` 은 정렬 제약을 걸기 전에 사용자별 `sort_order` 를 `0..n-1` 로 다시 매긴다.
+순서는 보존되지만 값이 바뀔 수 있다.
+
+### 적용 확인
+
+```bash
+psql -h <DB호스트> -U <user> -d withme -c 'SELECT version, description, success FROM flyway_schema_history ORDER BY installed_rank;'
 psql -h <DB호스트> -U <user> -d withme -c "SELECT conname, condeferrable, condeferred FROM pg_constraint WHERE conname = 'uk_category_user_sort_order';"
+psql -h <DB호스트> -U <user> -d withme -c "SELECT conname, confdeltype FROM pg_constraint WHERE conname = 'fk_recurrence_exceptions_recurrence';"
 ```
 
-`uk_category_user_sort_order` 는 `condeferrable`/`condeferred` 가 모두 `t` 여야 한다.
-카테고리 재정렬은 목록 전체의 `sort_order` 를 다시 매기는 과정에서
-일시적으로 중복 값을 거치므로, 즉시 검사하는 제약이면 정상 재정렬이 실패한다.
+- `uk_category_user_sort_order` 는 `condeferrable`/`condeferred` 가 모두 `t` 여야 한다.
+  재정렬 중에는 `sort_order` 가 일시적으로 겹치므로 즉시 검사하면 정상 재정렬이 실패한다.
+- `fk_recurrence_exceptions_recurrence` 는 `confdeltype` 이 `c`(연쇄 삭제)여야 한다.
+  반복 규칙을 지우는 코드가 예외 회차의 연쇄 삭제에 기댄다.
 
-> `V2` 는 제약을 걸기 전에 기존 `sort_order` 를 사용자별로 `0..n-1` 로 정규화한다.
-> 사용자별 잠금이 없던 시절의 경합으로 중복/구멍이 남아 있을 수 있기 때문이다.
-> 순서 자체는 보존되지만 값이 바뀌므로, 적용 전 `categories` 백업을 권장한다.
+### 이후 스키마 변경
 
-### V8 을 이미 적용한 DB — 배포 전 `flyway repair`
-
-`V8` 은 `ck_users_role` 을 `NOT VALID` 로 붙이도록 바뀌었고, 기존 행 검증은 `V10` 으로 분리했다.
-제약을 즉시 검사하면 `users` 전수 스캔이 끝날 때까지 잠금이 마이그레이션 커밋까지 유지되기 때문이다.
-
-`V8` 이 이미 적용된 DB 는 체크섬이 달라져 다음 배포에서 Flyway 검증이 실패한다.
-배포 전에 한 번 이력을 맞춘다:
-
-```bash
-psql -h <DB호스트> -U <user> -d withme -c "SELECT version, checksum, success FROM flyway_schema_history WHERE version = '8';"
-
-# Gradle Flyway 플러그인을 쓰지 않으므로 CLI 이미지로 repair 한다
-docker run --rm -v "$PWD/src/main/resources/db/migration:/flyway/sql" flyway/flyway     -url=jdbc:postgresql://<DB호스트>:5432/withme -user=<user> -password=<password> repair
-```
-
-`repair` 는 이력의 체크섬만 갱신하고 스키마는 건드리지 않는다.
-이미 검증된 제약에 `V10` 을 실행해도 아무 일도 일어나지 않으므로 그대로 이어서 배포하면 된다.
-
-### V4·V5 중복 버전 정리 — 배포 전 이력 확인
-
-`V4`, `V5` 가 각각 두 개씩 존재해 Flyway 가 스캔 단계에서
-`Found more than one migration with version 4` 로 기동을 막고 있었다.
-먼저 그 번호를 쓴 쪽을 남기고 나중에 붙은 두 개를 뒤로 옮겼다.
-
-| 이전 | 이후 |
-|---|---|
-| `V4__add_category_soft_delete.sql` | `V11__add_category_soft_delete.sql` |
-| `V5__create_user_auth_indexes_concurrently.sql` | `V12__create_user_auth_indexes_concurrently.sql` |
-
-`V4__nullable_user_auth_columns_for_kakao.sql` 과 `V5__add_todos_user_due_date_index.sql` 은 그대로다.
-네 파일은 각각 `user_auth`·`categories`·`todos` 로 대상이 겹치지 않아 실행 순서가 바뀌어도 결과는 같다.
-
-중복이 생긴 시점부터 Flyway 가 기동을 막았으므로 옮긴 두 개는 어떤 DB 에도 적용된 적이 없다.
-배포 전에 한 번만 확인한다:
-
-```bash
-psql -h <DB호스트> -U <user> -d withme -c "SELECT version, description, success FROM flyway_schema_history ORDER BY installed_rank;"
-```
-
-`description` 에 `add category soft delete` 나 `create user auth indexes concurrently` 가 이미 있다면
-그 줄의 `version` 에 맞춰 파일명을 되돌려야 한다. 없으면 그대로 배포하면 되고,
-`V11`·`V12` 가 이번 배포에서 처음 실행된다.
-
-### 3단계 — 이후 스키마 변경
-
-`DDL_AUTO` 는 `validate` 로 고정하고, 스키마 변경은 `db/migration` 에
-`V2__*.sql`, `V3__*.sql` 을 추가해서 관리한다.
-운영에서 `update` 를 다시 켜면 Flyway 이력과 실제 스키마가 어긋난다.
+`db/migration` 에 `V3__*.sql`, `V4__*.sql` 을 추가한다. 이미 배포된 파일은 고치지 않는다.
+운영에서 `DDL_AUTO=update` 를 켜면 Flyway 이력과 실제 스키마가 어긋난다.
 
 ## EC2 사전 준비
 
