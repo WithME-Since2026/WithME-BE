@@ -39,12 +39,16 @@ public interface GroupControllerDocs {
     @GetMapping("/{groupId}")
     ResponseEntity<ApiResponse<GroupDetailResponse>> getGroupDetail(@PathVariable Long groupId);
 
-    @Operation(summary = "모임 내 회차 목록 조회", description = "모임에 속한 모든 회차를 날짜/시간 오름차순으로 조회한다.")
+    @Operation(summary = "모임 내 회차 목록 조회", description = "활성 멤버가 모임 회차를 날짜·시간·ID 오름차순으로 조회한다. 고정 roundNumber, KST 기준 SCHEDULED/IN_PROGRESS/COMPLETED 상태, 활성 멤버 집계와 본인 응답을 반환한다. 종료 시간이 없는 회차는 시작 후 UNKNOWN이다. 재확인과 응답 행이 없는 멤버는 pendingCount에 포함한다. 회차가 없으면 빈 배열이다.")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "회차 목록 조회 성공")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "존재하지 않는 모임")
     @SecurityRequirement(name = "bearerAuth")
     @GetMapping("/{groupId}/group-rounds")
-    ResponseEntity<ApiResponse<List<GroupRoundResponse>>> getGroupRounds(@PathVariable Long groupId);
+    ResponseEntity<ApiResponse<List<GroupRoundResponse>>> getGroupRounds(
+            @Parameter(hidden = true) UserDetails userDetails,
+            @PathVariable Long groupId
+    );
+
 
     @Operation(summary = "모임장 위임", description = "모임장(OWNER)이 다른 활동 멤버에게 모임장을 넘긴다. 기존 모임장은 일반 멤버가 된다.")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "모임장 위임 성공")

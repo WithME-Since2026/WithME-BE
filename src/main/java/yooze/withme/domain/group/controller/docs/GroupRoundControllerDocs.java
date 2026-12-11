@@ -21,7 +21,7 @@ import yooze.withme.domain.group.dto.response.GroupRoundResponse;
 @Tag(name = "Group Round", description = "모임 회차 일정 변경 및 참석 응답 API")
 public interface GroupRoundControllerDocs {
 
-    @Operation(summary = "모임 일정 변경", description = "OWNER/CO_OWNER만 가능하며, 변경 시 해당 회차의 모든 참석 응답이 재확인(RERESPONSE) 상태로 전환된다.")
+    @Operation(summary = "모임 일정 변경", description = "OWNER/CO_OWNER만 가능하며, 변경 시 해당 회차의 모든 참석 응답이 재확인(RERESPONSE) 상태로 전환된다. roundEndTime으로 같은 날짜의 종료 시간을 설정할 수 있으며 생략 시 기존 종료 시간을 유지한다. 고정 회차 번호는 유지된다.")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "일정 변경 성공")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "운영자가 아니어서 접근 불가")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "존재하지 않는 회차")
@@ -44,9 +44,9 @@ public interface GroupRoundControllerDocs {
             @PathVariable Long roundId
     );
 
-    @Operation(summary = "참석 응답 제출", description = "참여자 본인의 출석 여부(ATTEND/ABSENT)를 제출하거나 수정한다.")
+    @Operation(summary = "참석 응답 제출", description = "참여자 본인의 출석 여부(ATTEND/ABSENT/PENDING)를 제출하거나 수정한다. PENDING·ATTEND로 변경하면 불참 사유를 지운다. RERESPONSE는 사용자 제출 불가. 성공 후 회차 조회를 다시 호출해 집계를 갱신한다.")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "참석 응답 제출 성공")
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "참석 응답이 ATTEND 또는 ABSENT가 아님")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "참석 응답이 ATTEND, ABSENT 또는 PENDING이 아님")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", description = "비활성화되었거나 탈퇴한 멤버")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "존재하지 않는 회차이거나 모임 멤버가 아니거나 응답 정보를 찾을 수 없음")
     @SecurityRequirement(name = "bearerAuth")

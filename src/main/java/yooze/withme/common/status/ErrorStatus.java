@@ -89,7 +89,8 @@ public enum ErrorStatus implements BaseStatus {
     GROUP_OWNER_FORBIDDEN("GROUP_403", HttpStatus.FORBIDDEN, "모임장만 위임할 수 있습니다."),
     INVALID_NEW_OWNER("GROUP_400", HttpStatus.BAD_REQUEST, "위임 대상은 본인이 아닌 모임 멤버여야 합니다."),
     GROUP_RESPONSE_NOT_FOUND("GROUP_404", HttpStatus.NOT_FOUND, "출석 응답 정보를 찾을 수 없습니다."),
-    INVALID_ATTENDANCE_STATUS("GROUP_400", HttpStatus.BAD_REQUEST, "참석 응답은 ATTEND 또는 ABSENT만 가능합니다."),
+    INVALID_GROUP_ROUND_TIME("GROUP_400", HttpStatus.BAD_REQUEST, "종료 시간은 같은 날짜의 시작 시간보다 이후여야 합니다."),
+    INVALID_ATTENDANCE_STATUS("GROUP_400", HttpStatus.BAD_REQUEST, "참석 응답은 ATTEND, ABSENT 또는 PENDING만 가능합니다."),
     GROUP_RESPONSE_CONFLICT("GROUP_409", HttpStatus.CONFLICT, "다른 요청과 동시에 처리되어 충돌이 발생했습니다. 다시 시도해주세요.");
 
 

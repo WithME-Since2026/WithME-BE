@@ -7,7 +7,8 @@ public record AttendanceResponse(
         Long memberId,
         Long userId,
         AttendanceStatus attendanceStatus,
-        String absenceReason
+        String absenceReason,
+        String nickname
 ) {
 
     public static AttendanceResponse from(GroupResponse response) {
@@ -15,7 +16,8 @@ public record AttendanceResponse(
                 response.getMember().getId(),
                 response.getMember().getUserId(),
                 response.getAttendanceStatus(),
-                response.getAbsenceReason()
+                response.getAbsenceReason(),
+                null
         );
     }
 }

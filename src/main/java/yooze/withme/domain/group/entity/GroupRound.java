@@ -41,6 +41,13 @@ public class GroupRound extends BaseEntity {
     @Column(name = "round_time", nullable = false)
     private LocalTime roundTime;
 
+    @Column(name = "round_number", nullable = false)
+    @Builder.Default
+    private int roundNumber = 1;
+
+    @Column(name = "round_end_time")
+    private LocalTime roundEndTime;
+
     @Column(name = "round_location_name", length = 127, nullable = false)
     private String roundLocationName;
 
@@ -63,7 +70,7 @@ public class GroupRound extends BaseEntity {
     private boolean roundChanged;
 
     /** 일정/장소 변경 시 이전 값을 prev 필드에 백업하고 새 값을 반영한다 */
-    public void reschedule(LocalDate newDate, LocalTime newTime, String newLocationName, String newLocationAddress) {
+    public void reschedule(LocalDate newDate, LocalTime newTime, LocalTime newEndTime, String newLocationName, String newLocationAddress) {
         this.roundPrevDate = this.roundDate;
         this.roundPrevTime = this.roundTime;
         this.roundLocationPrevName = this.roundLocationName;
@@ -71,6 +78,7 @@ public class GroupRound extends BaseEntity {
 
         this.roundDate = newDate;
         this.roundTime = newTime;
+        this.roundEndTime = newEndTime;
         this.roundLocationName = newLocationName;
         this.roundLocationAddress = newLocationAddress;
         this.roundChanged = true;
