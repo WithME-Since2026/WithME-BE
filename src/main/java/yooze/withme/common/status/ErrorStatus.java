@@ -81,6 +81,8 @@ public enum ErrorStatus implements BaseStatus {
     /**
      * Group
      */
+    GROUP_INVITE_NOT_FOUND("GROUP_404", HttpStatus.NOT_FOUND, "유효한 모임 초대를 찾을 수 없습니다."),
+    GROUP_INVITE_EXPIRED("GROUP_410", HttpStatus.GONE, "만료된 모임 초대입니다."),
     GROUP_NOT_FOUND("GROUP_404", HttpStatus.NOT_FOUND, "존재하지 않는 모임입니다."),
     GROUP_ROUND_NOT_FOUND("GROUP_404", HttpStatus.NOT_FOUND, "존재하지 않는 모임 회차입니다."),
     GROUP_MEMBER_NOT_FOUND("GROUP_404", HttpStatus.NOT_FOUND, "해당 모임의 멤버가 아닙니다."),

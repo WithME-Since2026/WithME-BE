@@ -84,6 +84,9 @@ public enum SuccessStatus implements BaseStatus {
     /**
      * Group
      */
+    CREATE_GROUP_INVITE_SUCCESS("GROUP_201", HttpStatus.CREATED, "모임 초대 코드 발급 성공"),
+    GET_GROUP_INVITE_SUCCESS("GROUP_200", HttpStatus.OK, "모임 초대 조회 성공"),
+    JOIN_GROUP_SUCCESS("GROUP_200", HttpStatus.OK, "모임 참여 성공"),
     CREATE_GROUP_SUCCESS("GROUP_201", HttpStatus.CREATED, "모임 생성 성공"),
     GET_GROUP_SUCCESS("GROUP_200", HttpStatus.OK, "모임 상세 조회 성공"),
     GET_GROUP_ROUNDS_SUCCESS("GROUP_200", HttpStatus.OK, "모임 회차 목록 조회 성공"),

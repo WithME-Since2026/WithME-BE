@@ -1,0 +1,5 @@
+CREATE TABLE group_invites (
+    group_id BIGINT PRIMARY KEY REFERENCES groups(group_id) ON DELETE CASCADE,
+    code VARCHAR(36) NOT NULL UNIQUE,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
