@@ -1,8 +1,9 @@
 package yooze.withme.domain.group.service;
 
+import static yooze.withme.domain.group.GroupTime.KST;
+
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
@@ -13,9 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import yooze.withme.common.exception.GeneralException;
 import yooze.withme.common.status.ErrorStatus;
 import yooze.withme.domain.group.dto.response.AttendanceRateResponse;
-import yooze.withme.domain.group.dto.response.AttendanceResponse;
 import yooze.withme.domain.group.dto.response.GroupDetailResponse;
-import yooze.withme.domain.group.dto.response.GroupRoundResponse;
 import yooze.withme.domain.group.dto.response.MyGroupResponse;
 import yooze.withme.domain.group.dto.response.WeeklyAttendanceResponse;
 import yooze.withme.domain.group.entity.Group;
@@ -33,9 +32,6 @@ import yooze.withme.domain.group.repository.GroupResponseRepository;
 @Transactional(readOnly = true)
 public class GroupQueryService {
 
-    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
-
-    private final GroupRoundQueryService groupRoundQueryService;
     private final GroupRepository groupRepository;
     private final GroupLocationRepository groupLocationRepository;
     private final GroupMemberRepository groupMemberRepository;
@@ -50,16 +46,6 @@ public class GroupQueryService {
         long memberCount = groupMemberRepository.countByGroupIdAndStatus(groupId, GroupMemberStatus.ACTIVE);
 
         return GroupDetailResponse.of(group, location, memberCount);
-    }
-
-    /** 활성 멤버의 회차 집계와 본인 응답을 조회한다. */
-    public List<GroupRoundResponse> getGroupRounds(Long userId, Long groupId) {
-        return groupRoundQueryService.getGroupRounds(userId, groupId);
-    }
-
-    /** 운영자 전용 참석 명단을 조회한다. */
-    public List<AttendanceResponse> getGroupResponses(Long userId, Long roundId) {
-        return groupRoundQueryService.getGroupResponses(userId, roundId);
     }
 
     /** 특정 유저의 참여율 조회 - 현재 활동 중(ACTIVE)인 모임에서 결정된(ATTEND/ABSENT) 응답 중 ATTEND 비율 */

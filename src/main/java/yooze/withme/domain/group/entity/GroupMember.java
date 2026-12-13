@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -46,6 +47,9 @@ public class GroupMember {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private GroupMemberStatus status;
+
+    @Column(name = "joined_at")
+    private LocalDateTime joinedAt;
 
     /** 모임장 위임 시 직책 변경 */
     public void changePosition(GroupMemberPosition position) {

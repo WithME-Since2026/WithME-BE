@@ -11,13 +11,11 @@ public record AttendanceResponse(
         String nickname
 ) {
 
-    public static AttendanceResponse from(GroupResponse response) {
-        return new AttendanceResponse(
-                response.getMember().getId(),
-                response.getMember().getUserId(),
-                response.getAttendanceStatus(),
-                response.getAbsenceReason(),
-                null
-        );
+    public static AttendanceResponse from(Long memberId, Long userId, String nickname, GroupResponse response) {
+        if (response == null) {
+            return new AttendanceResponse(memberId, userId, AttendanceStatus.PENDING, null, nickname);
+        }
+        return new AttendanceResponse(memberId, userId, response.getAttendanceStatus(),
+                response.getAbsenceReason(), nickname);
     }
 }

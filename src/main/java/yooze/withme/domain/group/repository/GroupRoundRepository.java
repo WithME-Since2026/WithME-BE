@@ -20,6 +20,10 @@ public interface GroupRoundRepository extends JpaRepository<GroupRound, Long> {
     Optional<GroupRound> findByIdForUpdate(@Param("roundId") Long roundId);
 
 
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select r from GroupRound r where r.id = :roundId")
+    Optional<GroupRound> findByIdForResponse(@Param("roundId") Long roundId);
+
     List<GroupRound> findByGroupIdOrderByRoundDateAscRoundTimeAsc(Long groupId);
 
     /** 캘린더 구간 안의 내 모임 회차. 제목에 쓸 모임 이름까지 함께 읽는다. */
