@@ -1,8 +1,10 @@
 package yooze.withme.domain.group.repository;
 
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,6 +14,10 @@ import yooze.withme.domain.group.enums.GroupMemberStatus;
 public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> {
 
     Optional<GroupMember> findByGroupIdAndUserId(Long groupId, Long userId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from GroupMember m where m.group.id = :groupId and m.userId = :userId")
+    Optional<GroupMember> findByGroupIdAndUserIdForUpdate(Long groupId, Long userId);
 
     long countByGroupIdAndStatus(Long groupId, GroupMemberStatus status);
 

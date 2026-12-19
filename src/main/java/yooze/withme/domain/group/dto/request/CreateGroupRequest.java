@@ -36,8 +36,25 @@ public record CreateGroupRequest(
         String locationAddress,
 
         @NotNull(message = "장소 ID는 필수입니다.")
-        Long placeId
+        Long placeId,
+
+        LocalDate roundEndDate,
+        LocalTime roundEndTime
 ) {
+
+    @JsonIgnore
+    @Schema(hidden = true)
+    @AssertTrue(message = "회차 종료 시간은 시작 시간보다 이후여야 합니다.")
+    public boolean getRoundEndTimeValid() {
+        if (roundEndTime == null) {
+            return roundEndDate == null;
+        }
+        if (startDate == null || startTime == null) {
+            return true;
+        }
+        LocalDate endDate = roundEndDate == null ? startDate : roundEndDate;
+        return endDate.atTime(roundEndTime).isAfter(startDate.atTime(startTime));
+    }
 
     @JsonIgnore
     @Schema(hidden = true)

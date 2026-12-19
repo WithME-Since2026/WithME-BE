@@ -55,10 +55,10 @@ public class GroupResponse {
         this.attendanceStatus = AttendanceStatus.RERESPONSE;
     }
 
-    /** 참여자가 본인 출석 여부를 응답 - ATTEND로 바뀌면 기존 결석 사유는 제거한다 */
+    /** 불참을 제외한 응답으로 바뀌면 기존 결석 사유를 제거한다. */
     public void respond(AttendanceStatus status, String reason) {
         this.attendanceStatus = status;
-        if (status == AttendanceStatus.ATTEND) {
+        if (status != AttendanceStatus.ABSENT) {
             this.absenceReason = null;
         } else {
             this.absenceReason = reason;

@@ -15,6 +15,7 @@ import yooze.withme.domain.group.dto.request.DelegateOwnerRequest;
 import yooze.withme.domain.group.dto.response.GroupDetailResponse;
 import yooze.withme.domain.group.dto.response.GroupRoundResponse;
 import yooze.withme.domain.group.service.GroupCommandService;
+import yooze.withme.domain.group.service.GroupRoundQueryService;
 import yooze.withme.domain.group.service.GroupQueryService;
 
 // TODO: 이 클래스의 Long.parseLong(userDetails.getUsername()) 패턴은 TodoController에서 시작한
@@ -26,6 +27,7 @@ public class GroupController implements GroupControllerDocs {
 
     private final GroupCommandService groupCommandService;
     private final GroupQueryService groupQueryService;
+    private final GroupRoundQueryService groupRoundQueryService;
 
     @Override
     public ResponseEntity<ApiResponse<GroupDetailResponse>> createGroup(
@@ -43,8 +45,9 @@ public class GroupController implements GroupControllerDocs {
     }
 
     @Override
-    public ResponseEntity<ApiResponse<List<GroupRoundResponse>>> getGroupRounds(Long groupId) {
-        List<GroupRoundResponse> response = groupQueryService.getGroupRounds(groupId);
+    public ResponseEntity<ApiResponse<List<GroupRoundResponse>>> getGroupRounds(@AuthenticationPrincipal UserDetails userDetails, Long groupId) {
+        Long userId = Long.parseLong(userDetails.getUsername());
+        List<GroupRoundResponse> response = groupRoundQueryService.getGroupRounds(userId, groupId);
         return ApiResponse.success(SuccessStatus.GET_GROUP_ROUNDS_SUCCESS, response);
     }
 
